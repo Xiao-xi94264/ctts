@@ -1,12 +1,32 @@
+# ===== 后端 =====
 # Maven
 target/
 
-# IntelliJ IDEA
+# ===== 前端 =====
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.local
+.vite/
+
+# 前端环境变量：.env 本身可提交（只有 VITE_ 变量，会打包进前端，本来就不能放密钥）
+# 只忽略本机覆盖文件
+.env.local
+.env.*.local
+
+# ===== 编辑器 / 系统 =====
+# IntelliJ IDEA / WebStorm / VSCode
 .idea/
 *.iml
+.vscode/*
+!.vscode/extensions.json
 
 # 日志
 *.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
 # 系统文件
 .DS_Store
