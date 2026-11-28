@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, CalendarClock, Pencil, Trash2, Trophy } from 'lucide-vue-next'
+import { ArrowLeft, CalendarClock, Pencil, Send, Trash2, Trophy } from 'lucide-vue-next'
 import type { Task } from '@/api/types'
 import { HttpError } from '@/utils/request'
 import { useTaskStore } from '@/stores/task'
 import { useProjectStore } from '@/stores/project'
+import { useSubmissionStore } from '@/stores/submission'
 import { useUserStore } from '@/stores/user'
 import { deadlineState } from '@/utils/format'
 import { toastSuccess } from '@/utils/toast'
@@ -19,6 +20,7 @@ const route = useRoute()
 const router = useRouter()
 const taskStore = useTaskStore()
 const projectStore = useProjectStore()
+const submissionStore = useSubmissionStore()
 const userStore = useUserStore()
 
 const taskId = computed(() => Number(route.params.id))
@@ -53,11 +55,19 @@ watch(taskId, () => void load(), { immediate: true })
 
 onMounted(() => {
   void projectStore.fetchList()
+  // 学生要判断「这个任务我交过没有」。GET /submissions 在学生视角只返回自己的，
+  // 一次拉全再按 taskId 索引，比进每个任务详情都单查一次省事（store 内有缓存）
+  if (userStore.isStudent) void submissionStore.fetchList()
 })
 
 /** 只有「教师 + 这个项目是他自己的」才出现编辑与删除 */
 const canManage = computed(
   () => userStore.isTeacher && project.value?.teacherId === userStore.userInfo?.id,
+)
+
+/** 学生视角：我在这条任务上的提交（没交过就是 null） */
+const mySubmission = computed(() =>
+  userStore.isStudent ? submissionStore.submissionOfTask(taskId.value) : null,
 )
 
 const deadline = computed(() => (task.value ? deadlineState(task.value.deadline) : null))
@@ -138,6 +148,19 @@ async function confirmDelete(): Promise<void> {
               <Trash2 class="size-3.5" />
               删除
             </Button>
+          </div>
+
+          <!-- 学生：交过就有状态与「修改」，没交过就是「提交成果」 -->
+          <div v-else-if="userStore.isStudent" class="flex items-center gap-2">
+            <Badge v-if="mySubmission" :variant="mySubmission.status === 2 ? 'success' : 'warning'">
+              {{ mySubmission.status === 2 ? '已评审' : '已提交 · 待评审' }}
+            </Badge>
+            <RouterLink :to="`/tasks/${task.id}/submit`">
+              <Button :variant="mySubmission ? 'outline' : 'default'" size="sm">
+                <Send class="size-3.5" />
+                {{ mySubmission ? '修改提交' : '提交成果' }}
+              </Button>
+            </RouterLink>
           </div>
         </div>
 

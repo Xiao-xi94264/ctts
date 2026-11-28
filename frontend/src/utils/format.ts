@@ -74,3 +74,36 @@ export function deadlineState(deadline: string, now = new Date()): { text: strin
 export function shortDate(date: string): string {
   return date?.length === 10 ? date.slice(5) : date
 }
+
+/** 提交状态：1 待评审 / 2 已评审 */
+export function submissionStatusText(status: number): string {
+  return status === 2 ? '已评审' : '待评审'
+}
+
+/**
+ * 附件地址只在真的是 http(s) 链接时才当外链。
+ * 这一列存的是「文件路径」，教师也可能填 `D:\作业\实验一.zip` 这种东西——
+ * 拼成 <a href> 会变成一条点开就 404 的死链。
+ */
+export function externalUrl(value: string | null): string | null {
+  if (!value) return null
+  return /^https?:\/\//i.test(value) ? value : null
+}
+
+/**
+ * 从重复提交的 400 文案里抽已有记录的 id。
+ *
+ * 后端原文：`该任务已提交（id=58），修改内容请调用 PUT /submissions/58`
+ * 注意是**全角括号**——照英文括号写正则会一条都匹配不上，
+ * 而这正好是把后端已经表达清楚的语义接过来的地方（能直接转成改交）。
+ */
+export function parseSubmittedId(message: string): number | null {
+  const matched = message.match(/已提交（id=(\d+)）/)
+  return matched ? Number(matched[1]) : null
+}
+
+/** 从重复评审的 400 文案里抽已有评审的 id：`该提交已有评审（id=7），修改评分请调用 PUT /reviews/7` */
+export function parseReviewedId(message: string): number | null {
+  const matched = message.match(/已有评审（id=(\d+)）/)
+  return matched ? Number(matched[1]) : null
+}

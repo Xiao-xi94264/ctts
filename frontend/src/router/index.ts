@@ -65,16 +65,30 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '任务详情' },
       },
       {
+        // 提交与改交共用一个页面：差别只在「我交过没有」，由页面自己判断
+        path: 'tasks/:id/submit',
+        name: 'task-submit',
+        component: () => import('@/views/SubmitFormView.vue'),
+        meta: { title: '提交成果', roles: [1] },
+      },
+      {
         path: 'submissions',
         name: 'submissions',
-        component: () => import('@/views/PlaceholderView.vue'),
+        component: () => import('@/views/MySubmissionsView.vue'),
         meta: { title: '我的提交', roles: [1] },
       },
       {
         path: 'reviews',
         name: 'reviews',
-        component: () => import('@/views/PlaceholderView.vue'),
-        meta: { title: '评审', roles: [2] },
+        component: () => import('@/views/ReviewWorkbenchView.vue'),
+        meta: { title: '评审工作台', roles: [2] },
+      },
+      {
+        // 学生也能看「自己提交收到的评审」，所以不是 [2]
+        path: 'reviews/:id',
+        name: 'review-detail',
+        component: () => import('@/views/ReviewDetailView.vue'),
+        meta: { title: '评审详情', roles: [1, 2] },
       },
       {
         path: 'users',

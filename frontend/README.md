@@ -16,6 +16,7 @@
 | 样式 | Tailwind CSS 3 | 颜色走 CSS 变量，不写死色值 |
 | 组件 | shadcn-vue | 源码进 `src/components/ui/`，可改 |
 | 图标 | lucide-vue-next | |
+| 分栏 | splitpanes 4 | 只有评审工作台用 |
 | 规范 | ESLint（flat config）+ Prettier + vue-tsc | |
 
 ## 启动
@@ -60,13 +61,12 @@ src/
 ├── api/            # 一个业务域一个文件；types.ts 放全部后端契约类型
 ├── components/
 │   ├── ui/         # shadcn-vue 组件（源码可改）
-│   ├── layout/     # AppLayout 等骨架组件
-│   └── business/   # TaskCard / StatusBadge / EmptyState 等业务组件
-├── composables/    # useAsync / usePagination / useRole
+│   ├── layout/     # AppLayout / AppHeader / AppSidebar
+│   └── business/   # ProjectFormDialog / TaskFormDialog
 ├── lib/utils.ts    # cn()
-├── router/         # 路由表 + meta 类型扩展
-├── stores/         # Pinia
-├── utils/          # request.ts（axios）+ format.ts（枚举映射）
+├── router/         # 路由表 + meta 类型扩展（title / requiresAuth / roles）
+├── stores/         # Pinia：user / app / project / task / submission / review
+├── utils/          # request.ts、format.ts、toast.ts、session.ts
 └── views/          # 页面，与路由一一对应
 ```
 
@@ -94,7 +94,7 @@ src/
 
 ## 当前进度
 
-**P2 项目与任务已完成**（P0 骨架 / P1 认证齐备）：
+**P3 提交与评审已完成**（P0 骨架 / P1 认证 / P2 项目与任务齐备）：
 
 | 功能 | 状态 |
 |---|---|
@@ -102,11 +102,20 @@ src/
 | 项目列表：搜索、卡片与表格切换、新建/编辑/删除、400 守卫提示 | ✅ |
 | 任务列表：分页（10/20/50）、跨项目切换、新建/编辑/删除 | ✅ |
 | 任务详情：截止状态、满分、404 态 | ✅ |
-| 我的提交 / 评审 / 成员 / 统计 / 用户管理 | ⬜ P3、P4 |
+| 提交成果：提交与改交共用一页、预填、空内容校验、截止提醒 | ✅ |
+| 我的提交：状态与分数、查看评分、修改、撤回（级联删评审提示） | ✅ |
+| 评审工作台：左右分栏（宽度持久化）、待评审/已评审切换、评分与评语、改分、删除评审 | ✅ |
+| 评审详情：学生看自己收到的评分、403/404 分别给页面 | ✅ |
+| 成员 / 统计 / 用户管理 | ⬜ P4 |
 
-完整阶段划分见 `docs/08-前端设计规划.md` 第 7 节（含 P2 的实测记录与四个关键决策）。
+完整阶段划分见 `docs/08-前端设计规划.md` 第 7 节（含各阶段实测记录与关键决策）。
 
 ### 两个容易被忽略的前端约定（P2）
 
 - **日期要转格式**：`<input type="datetime-local">` 给的是 `2026-05-01T18:00`，后端只认 `2026-05-01 18:00:00`。统一走 `utils/format.ts` 的 `toBackendDateTime()` / `toLocalInput()`。
 - **分页列表不要手工拼**：增删改后调 `taskStore.invalidate()` 再 `fetchPage`，不要往 `list` 里 push。分页边界（当前页是否已满、要不要跳最后一页）手工算必然和服务端不一致。
+
+### 两个 P3 才出现的约定
+
+- **提交状态是后端事务的镜像**：`POST /reviews` 会在同一个事务里把 `task_submission.status` 改成 2，`DELETE /reviews/{id}` 会退回 1。前端必须跟着调 `submissionStore.applyStatus()`，**且只能跟随接口结果，不能自己推断**（"有评分所以是 2" 在并发下会算错）。这一调用放在视图里，因为两个 store 互相 import 会成环。
+- **评分上限只能前端卡**：后端 `task_review.score` 是 `INT NOT NULL`，没有范围校验，传 999 也能落库。评审页必须显示「本任务满分」并按它校验。

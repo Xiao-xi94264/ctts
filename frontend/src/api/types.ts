@@ -117,3 +117,62 @@ export interface ProjectMember {
   userId: number
   joinTime: string
 }
+
+/* ------------------------------ 提交 ------------------------------ */
+
+/**
+ * 提交状态：1 待评审 / 2 已评审。
+ * 这两个值不是客户端能写的——POST 落库时固定 1，评审接口在同一个事务里改成 2。
+ */
+export type SubmissionStatus = 1 | 2
+
+export interface Submission {
+  id: number
+  taskId: number
+  /** token 的 sub，请求体里传什么都不作数 */
+  userId: number
+  content: string | null
+  fileUrl: string | null
+  submitTime: string
+  status: SubmissionStatus
+}
+
+/**
+ * 提交成果：只有 taskId 必填。
+ * `userId` / `submitTime` / `status` 都不可写——传了会被静默忽略或覆盖。
+ */
+export interface SubmissionCreatePayload {
+  taskId: number
+  content?: string | null
+  fileUrl?: string | null
+}
+
+/** 改交是部分更新：只能改 content / fileUrl，改不了交的是哪个任务 */
+export type SubmissionUpdatePayload = Partial<Omit<SubmissionCreatePayload, 'taskId'>>
+
+/* ------------------------------ 评审 ------------------------------ */
+
+export interface Review {
+  id: number
+  submissionId: number
+  /** 写这条评审的教师，token 的 sub */
+  reviewerId: number
+  score: number
+  comment: string | null
+  reviewTime: string
+}
+
+export interface ReviewCreatePayload {
+  submissionId: number
+  /** 后端没有范围校验，前端按任务的 totalScore 限幅 */
+  score: number
+  comment?: string | null
+}
+
+/** 改分：评的是哪份提交、谁评的，都不可变 */
+export type ReviewUpdatePayload = Partial<Pick<Review, 'score' | 'comment'>>
+
+export interface ReviewFilter {
+  submissionId?: number
+  reviewerId?: number
+}
