@@ -1,4 +1,6 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { useUserStore } from '@/stores/user'
+import { toast } from '@/utils/toast'
 
 /**
  * 扩展路由 meta 的类型。
@@ -8,65 +10,106 @@ declare module 'vue-router' {
   interface RouteMeta {
     /** 页面标题，Header 与 document.title 共用 */
     title?: string
-    /** 是否需要登录（P1 由守卫读取） */
+    /** 需要登录。父路由统一设，子路由自动继承（vue-router 会合并 matched 的 meta） */
     requiresAuth?: boolean
-    /** 允许进入的角色：1 学生 / 2 教师 / 3 管理员（P1 由守卫读取） */
+    /**
+     * 允许进入的角色：1 学生 / 2 教师 / 3 管理员。
+     * 不写 = 任意已登录角色。用数组是因为统计看板要允许 [2, 3]。
+     */
     roles?: number[]
   }
 }
 
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/LoginView.vue'),
+    meta: { title: '登录' },
+  },
+  {
+    path: '/',
+    component: () => import('@/components/layout/AppLayout.vue'),
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: '',
+        name: 'dashboard',
+        component: () => import('@/views/DashboardView.vue'),
+        meta: { title: '工作台' },
+      },
+      {
+        path: 'projects',
+        name: 'projects',
+        component: () => import('@/views/PlaceholderView.vue'),
+        meta: { title: '项目管理' },
+      },
+      {
+        path: 'tasks',
+        name: 'tasks',
+        component: () => import('@/views/PlaceholderView.vue'),
+        meta: { title: '任务' },
+      },
+      {
+        path: 'submissions',
+        name: 'submissions',
+        component: () => import('@/views/PlaceholderView.vue'),
+        meta: { title: '我的提交', roles: [1] },
+      },
+      {
+        path: 'reviews',
+        name: 'reviews',
+        component: () => import('@/views/PlaceholderView.vue'),
+        meta: { title: '评审', roles: [2] },
+      },
+      {
+        path: 'users',
+        name: 'users',
+        component: () => import('@/views/PlaceholderView.vue'),
+        meta: { title: '用户管理', roles: [3] },
+      },
+      {
+        path: 'stats',
+        name: 'stats',
+        component: () => import('@/views/PlaceholderView.vue'),
+        meta: { title: '统计看板', roles: [2, 3] },
+      },
+    ],
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('@/views/PlaceholderView.vue'),
+    meta: { title: '页面不存在', requiresAuth: true },
+  },
+]
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [
-    {
-      path: '/',
-      component: () => import('@/components/layout/AppLayout.vue'),
-      children: [
-        {
-          path: '',
-          name: 'dashboard',
-          component: () => import('@/views/DashboardView.vue'),
-          meta: { title: '工作台' },
-        },
-        {
-          path: 'projects',
-          name: 'projects',
-          component: () => import('@/views/PlaceholderView.vue'),
-          meta: { title: '项目管理' },
-        },
-        {
-          path: 'tasks',
-          name: 'tasks',
-          component: () => import('@/views/PlaceholderView.vue'),
-          meta: { title: '任务' },
-        },
-        {
-          path: 'submissions',
-          name: 'submissions',
-          component: () => import('@/views/PlaceholderView.vue'),
-          meta: { title: '我的提交' },
-        },
-        {
-          path: 'users',
-          name: 'users',
-          component: () => import('@/views/PlaceholderView.vue'),
-          meta: { title: '用户管理' },
-        },
-        {
-          path: 'stats',
-          name: 'stats',
-          component: () => import('@/views/PlaceholderView.vue'),
-          meta: { title: '统计看板' },
-        },
-      ],
-    },
-    {
-      path: '/:pathMatch(.*)*',
-      name: 'not-found',
-      component: () => import('@/views/PlaceholderView.vue'),
-      meta: { title: '页面不存在' },
-    },
-  ],
+  routes,
+})
+
+router.beforeEach((to) => {
+  const userStore = useUserStore()
+
+  // 已登录还去登录页：直接回工作台，避免"登录成功后又停在登录页"
+  if (to.name === 'login') {
+    return userStore.isLogin ? { path: '/' } : true
+  }
+
+  // 未登录访问受保护页：记住原地址，登录后跳回去
+  if (to.meta.requiresAuth && !userStore.isLogin) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+
+  // 角色不符：先提示再回工作台。静默弹走会让用户以为"点了没反应"
+  const roles = to.meta.roles
+  if (roles && !roles.includes(userStore.role)) {
+    toast(`当前角色（${userStore.roleLabel || '未登录'}）无权访问「${to.meta.title ?? '该页面'}」`, 'error')
+    return { path: '/' }
+  }
+
+  return true
 })
 
 router.afterEach((to) => {
