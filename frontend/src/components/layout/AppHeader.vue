@@ -4,12 +4,16 @@ import { useRoute, useRouter } from 'vue-router'
 import { LogOut, PanelLeft } from 'lucide-vue-next'
 import { useAppStore } from '@/stores/app'
 import { useUserStore } from '@/stores/user'
+import { useProjectStore } from '@/stores/project'
+import { useTaskStore } from '@/stores/task'
 import { toast } from '@/utils/toast'
 
 const route = useRoute()
 const router = useRouter()
 const appStore = useAppStore()
 const userStore = useUserStore()
+const projectStore = useProjectStore()
+const taskStore = useTaskStore()
 
 /** 角色徽标配色：一眼能认出当前身份，答辩演示时省一句解释 */
 const badgeClass = computed(() => {
@@ -20,6 +24,9 @@ const badgeClass = computed(() => {
 
 function handleLogout(): void {
   userStore.logout()
+  // 业务缓存跟着走：否则下一个账号登录会先看到上一个人的项目/任务
+  projectStore.reset()
+  taskStore.reset()
   toast('已退出登录', 'info')
   router.replace('/login')
 }

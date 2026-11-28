@@ -41,14 +41,28 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'projects',
         name: 'projects',
-        component: () => import('@/views/PlaceholderView.vue'),
+        component: () => import('@/views/ProjectListView.vue'),
         meta: { title: '项目管理' },
       },
       {
+        // 某个项目下的任务列表
+        path: 'projects/:projectId/tasks',
+        name: 'project-tasks',
+        component: () => import('@/views/TaskListView.vue'),
+        meta: { title: '项目任务' },
+      },
+      {
+        // 全局任务列表：与上一条共用组件，只是不带 projectId
         path: 'tasks',
         name: 'tasks',
-        component: () => import('@/views/PlaceholderView.vue'),
+        component: () => import('@/views/TaskListView.vue'),
         meta: { title: '任务' },
+      },
+      {
+        path: 'tasks/:id',
+        name: 'task-detail',
+        component: () => import('@/views/TaskDetailView.vue'),
+        meta: { title: '任务详情' },
       },
       {
         path: 'submissions',

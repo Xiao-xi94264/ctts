@@ -70,10 +70,10 @@ const loginHint = computed(() => {
     </section>
 
     <section class="rounded-lg border border-dashed bg-card p-5 text-sm text-muted-foreground">
-      <p class="font-medium text-foreground">当前进度：P1 认证与骨架已完成</p>
+      <p class="font-medium text-foreground">当前进度：P2 项目与任务已完成</p>
       <p class="mt-1">
-        已接入真实登录、JWT 携带、路由守卫与角色菜单。各业务页面仍是占位，
-        会随 P2（项目与任务）、P3（提交与评审）、P4（管理与统计）逐步填充。
+        项目列表支持搜索与卡片/表格切换，教师可建、改、删；任务列表已接分页与
+        每页条数切换。提交与评审（P3）、成员与统计（P4）仍在推进中。
       </p>
     </section>
   </div>

@@ -52,3 +52,68 @@ export interface LoginResult {
   user: User
   token: string
 }
+
+/* ------------------------------ 项目 ------------------------------ */
+
+export interface Project {
+  id: number
+  title: string
+  description: string | null
+  /** 建项目时由 token 覆盖，不可改 */
+  teacherId: number
+  /** yyyy-MM-dd */
+  startDate: string
+  /** yyyy-MM-dd */
+  endDate: string
+  /** 1 进行中 / 0 已归档（后端 `status` 是业务状态，与逻辑删除的 `deleted` 是两件事） */
+  status: 0 | 1
+  createTime: string
+  updateTime: string
+}
+
+/** 建项目：三个必填，其余可选 */
+export interface ProjectCreatePayload {
+  title: string
+  description?: string | null
+  startDate: string
+  endDate: string
+}
+
+/** 改项目是**部分更新**：只传要改的字段，一个都不传会 400 */
+export type ProjectUpdatePayload = Partial<ProjectCreatePayload>
+
+/* ------------------------------ 任务 ------------------------------ */
+
+export interface Task {
+  id: number
+  projectId: number
+  title: string
+  description: string | null
+  /** yyyy-MM-dd HH:mm:ss（空格分隔，不是 ISO 的 T） */
+  deadline: string
+  totalScore: number
+  createTime: string
+  updateTime: string
+}
+
+export interface TaskCreatePayload {
+  projectId: number
+  title: string
+  description?: string | null
+  /** 必须是 'yyyy-MM-dd HH:mm:ss' 空格格式，传 T 会 400 */
+  deadline: string
+  /** 不传时后端补 100 */
+  totalScore?: number
+}
+
+/** projectId 不可改：任务归属在创建时定死 */
+export type TaskUpdatePayload = Partial<Omit<TaskCreatePayload, 'projectId'>>
+
+/* ------------------------------ 成员 ------------------------------ */
+
+export interface ProjectMember {
+  id: number
+  projectId: number
+  userId: number
+  joinTime: string
+}

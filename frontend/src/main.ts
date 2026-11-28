@@ -1,14 +1,26 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import type { Pinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
 import { useUserStore } from './stores/user'
+import { useProjectStore } from './stores/project'
+import { useTaskStore } from './stores/task'
 import { UNAUTHORIZED_EVENT } from './utils/request'
 import { toast } from './utils/toast'
 import './style.css'
 
 const app = createApp(App)
 const pinia = createPinia()
+
+/**
+ * 换账号时必须清掉业务缓存。
+ * 只清 user 是不够的：projectStore 里还留着上一个人的项目列表，
+ * 下一个学生登录后会先看到别人的数据，直到自己触发一次刷新。
+ */
+function clearBusinessCaches(target: Pinia): void {  useProjectStore(target).reset()
+  useTaskStore(target).reset()
+}
 
 // 顺序有意义：先装 Pinia 再装 router，路由守卫里就能直接用 store
 app.use(pinia)
@@ -22,6 +34,7 @@ app.use(router)
 window.addEventListener(UNAUTHORIZED_EVENT, (event) => {
   const userStore = useUserStore(pinia)
   userStore.logout()
+  clearBusinessCaches(pinia)
 
   const detail = event instanceof CustomEvent ? String(event.detail ?? '') : ''
   if (detail) {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import type { Component } from 'vue'
 import {
   BarChart3,
@@ -39,10 +39,21 @@ const ALL_ITEMS: NavItem[] = [
 
 const userStore = useUserStore()
 const appStore = useAppStore()
+const route = useRoute()
 
 const items = computed(() =>
   ALL_ITEMS.filter((item) => !item.roles || item.roles.includes(userStore.role)),
 )
+
+/**
+ * 自己算高亮，不用 RouterLink 的 exact-active-class。
+ * 原因：/projects/2/tasks 这种子路径要归到「项目管理」，
+ * /tasks/5 要归到「任务」，前缀匹配才符合层级直觉。
+ */
+function isActive(to: string): boolean {
+  if (to === '/') return route.path === '/'
+  return route.path === to || route.path.startsWith(`${to}/`)
+}
 </script>
 
 <template>
@@ -67,8 +78,10 @@ const items = computed(() =>
         :to="item.to"
         :title="appStore.sidebarCollapsed ? item.label : undefined"
         class="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-        :class="appStore.sidebarCollapsed ? 'justify-center px-2' : ''"
-        exact-active-class="bg-accent font-medium text-accent-foreground"
+        :class="[
+          appStore.sidebarCollapsed ? 'justify-center px-2' : '',
+          isActive(item.to) ? 'bg-accent font-medium text-accent-foreground' : '',
+        ]"
       >
         <component :is="item.icon" class="size-4 shrink-0" />
         <span v-if="!appStore.sidebarCollapsed" class="truncate">{{ item.label }}</span>
@@ -79,7 +92,7 @@ const items = computed(() =>
       v-if="!appStore.sidebarCollapsed"
       class="border-t px-4 py-3 text-xs text-muted-foreground"
     >
-      {{ userStore.roleLabel }}视图 · v0.1.0
+      {{ userStore.roleLabel }}视图 · v1.1
     </div>
   </aside>
 </template>
