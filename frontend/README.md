@@ -33,6 +33,17 @@ npm install        # 首次
 npm run dev        # http://localhost:5173
 ```
 
+**用 iPad / 手机访问（同一 Wi-Fi）**：Vite 默认只监听 localhost，必须加 `--host`：
+
+```bash
+npm run dev -- --host 0.0.0.0
+# 然后访问 http://<电脑局域网IP>:5173
+```
+
+平板只需要 5173 一个端口——`/api` 请求由电脑上的 Vite 转发给本机 8080，不用开放 8080。
+排障顺序：`netstat -ano | grep :5173` 确认是 `0.0.0.0` → iPad 与电脑同网段 → 防火墙放行 `node.exe`（公用网络）。
+详见 `docs/08-前端设计规划.md` 8.1.1。
+
 ## 常用命令
 
 ```bash
