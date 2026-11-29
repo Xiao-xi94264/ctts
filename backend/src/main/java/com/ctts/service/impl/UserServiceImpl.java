@@ -33,8 +33,19 @@ public class UserServiceImpl implements UserService {
     public List<User> list(Integer role, Integer currentRole) {
         // GET 在拦截器里一律放行，所以"谁能看这份名单"必须在这里判。
         // 用户列表含 role / status / phone / email，对学生和教师来说是管理面数据。
+        //
+        // 教师放行但收窄到"只能看学生"：成员管理的写接口只给教师（@RequireRole({2})），
+        // 而教师若拿不到学生名单，"把学生拉进项目"就无从下手——管理员能看名单却没有写权限，
+        // 教师有写权限却看不到名单，这个功能就没人能完成。教师名单与管理员名单仍不开放。
+        if (Integer.valueOf(2).equals(currentRole)) {
+            if (role != null && !Integer.valueOf(1).equals(role)) {
+                throw new BusinessException(403, "教师只能查看学生名单");
+            }
+            // 不信任前端传参：教师传 null 时也强制收窄到 role=1，避免"不传就拿到全表"
+            return userMapper.selectByRole(1);
+        }
         if (!Integer.valueOf(3).equals(currentRole)) {
-            throw new BusinessException(403, "只有管理员可以查看用户列表");
+            throw new BusinessException(403, "只有管理员和教师可以查看用户列表");
         }
         // 角色筛选下推到 SQL。原先是 selectAll() 再用 stream 过滤——
         // 等于整表搬到内存、丢掉大半，数据量一大就是纯浪费，而且 pageSize 之类后续优化也无从谈起

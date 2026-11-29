@@ -81,14 +81,17 @@ class AuthorizationRuleTest {
     }
 
     @Test
-    @DisplayName("GET /users 仅管理员：这条规则被误放宽会让全体用户列表（含 role）对外可见")
-    void userListIsAdminOnly() throws Exception {
+    @DisplayName("GET /users 只对管理员与教师开放：放进学生就会让全站账号可枚举")
+    void userListIsNotOpenToStudents() throws Exception {
         RequireRole rule = UserController.class.getMethod("list", Integer.class, Integer.class)
                 .getAnnotation(RequireRole.class);
 
         assertNotNull(rule, "GET /users 必须显式声明角色，不能依赖默认的“任意登录”");
-        assertArrayEquals(new int[]{3}, rule.value(),
-                "GET /users 只应对管理员开放。若这里变成 {1,2,3}，任何学生都能枚举全部账号");
+        // 教师这一位是 P4 加的：成员管理的写接口只给教师，教师若拿不到学生名单，
+        // 「把学生拉进项目」就没有任何角色能完成。范围由 UserServiceImpl.list 收窄到 role=1，
+        // 具体行为由 UserListScopeTest 锁住；这里只守「不能误放宽到学生」
+        assertArrayEquals(new int[]{2, 3}, rule.value(),
+                "GET /users 应为 {2,3}（管理员全部 / 教师仅学生）。若变成 {1,2,3}，任何学生都能枚举全部账号");
     }
 
     @Test

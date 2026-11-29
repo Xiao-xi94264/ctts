@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { RouterLink } from 'vue-router'
-import { ArrowRight, LayoutGrid, List, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next'
+import { ArrowRight, LayoutGrid, List, Pencil, Plus, Search, Trash2, Users } from 'lucide-vue-next'
 import type { Project } from '@/api/types'
 import { useProjectStore } from '@/stores/project'
 import { useUserStore } from '@/stores/user'
@@ -46,6 +46,13 @@ const filtered = computed(() => {
 
 /** 只有教师能建项目；管理员也调不了（后端 @RequireRole({2}) 是「角色」级限制） */
 const canManage = computed(() => userStore.isTeacher)
+
+/**
+ * 成员管理入口：教师与管理员可见。
+ * 页面本身对 [2,3] 开放（读接口任意登录可读），但真正能改成员的只有项目负责人教师，
+ * 页面里会按 project.teacherId 判一次。
+ */
+const canSeeMembers = computed(() => userStore.isTeacher || userStore.isAdmin)
 
 /** 教师能看到全部项目，但只能改/删自己名下的 */
 function isMine(project: Project): boolean {
@@ -219,13 +226,23 @@ async function confirmDelete(): Promise<void> {
           </p>
 
           <div class="mt-3 flex items-center justify-between border-t pt-3">
-            <RouterLink
-              :to="`/projects/${project.id}/tasks`"
-              class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-            >
-              查看任务
-              <ArrowRight class="size-3.5" />
-            </RouterLink>
+            <div class="flex items-center gap-3">
+              <RouterLink
+                :to="`/projects/${project.id}/tasks`"
+                class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+              >
+                查看任务
+                <ArrowRight class="size-3.5" />
+              </RouterLink>
+              <RouterLink
+                v-if="canSeeMembers"
+                :to="`/projects/${project.id}/members`"
+                class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <Users class="size-3.5" />
+                成员
+              </RouterLink>
+            </div>
 
             <div v-if="canManage" class="flex items-center gap-1">
               <Button
@@ -290,6 +307,13 @@ async function confirmDelete(): Promise<void> {
                     class="rounded px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                   >
                     任务
+                  </RouterLink>
+                  <RouterLink
+                    v-if="canSeeMembers"
+                    :to="`/projects/${project.id}/members`"
+                    class="rounded px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  >
+                    成员
                   </RouterLink>
                   <Button
                     v-if="canManage"

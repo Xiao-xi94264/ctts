@@ -118,6 +118,65 @@ export interface ProjectMember {
   joinTime: string
 }
 
+/** 加入成员：projectId 只认路径，body 里传了也被忽略 */
+export interface MemberAddPayload {
+  userId: number
+}
+
+/* ------------------------------ 用户管理 ------------------------------ */
+
+/**
+ * 新建用户：username / password / role 是后端的 Create 组必填。
+ * 缺哪个后端会 400 并指名哪个字段（D15），前端仍先在本地拦一遍，省一次往返。
+ */
+export interface UserCreatePayload {
+  username: string
+  password: string
+  role: Role
+  realName?: string | null
+  phone?: string | null
+  email?: string | null
+}
+
+/**
+ * 改用户是**部分更新**：只传要改的字段。
+ * password 不在可改范围——改密是另一件事，PUT 传了也不会生效。
+ */
+export type UserUpdatePayload = Partial<
+  Pick<User, 'username' | 'realName' | 'role' | 'phone' | 'email'>
+>
+
+/* ------------------------------ 统计 ------------------------------ */
+
+/**
+ * 按项目统计。
+ *
+ * 注意两个可能为 **null** 的字段——它们不是 0：
+ * - `submitRate`：分母（成员数 × 任务数）为 0 时，这个项目没有"提交率"这个属性
+ * - `avgScore`：还没有任何评审
+ * 按 number 处理会算出 `NaN%` 并渲染进进度条宽度，所以类型这里如实标 `| null`。
+ */
+export interface ProjectStats {
+  projectId: number
+  projectTitle: string
+  /** 任务数 */
+  taskCount: number
+  /** 项目成员数（只含学生） */
+  memberCount: number
+  /** 提交条数（含重复提交） */
+  submissionCount: number
+  /** 提交份数（同一学生对同一任务去重）—— 提交率的分子 */
+  submittedPairCount: number
+  /** 已评审条数 */
+  reviewedCount: number
+  /** 应交份数 = 成员数 × 任务数 */
+  expectedCount: number
+  /** 提交率 0～1；分母为 0 时为 null */
+  submitRate: number | null
+  /** 平均分；无评审时为 null */
+  avgScore: number | null
+}
+
 /* ------------------------------ 提交 ------------------------------ */
 
 /**

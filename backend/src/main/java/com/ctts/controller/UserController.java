@@ -22,9 +22,12 @@ public class UserController {
     @Autowired
     private UserService userService;
 
-    // 查询全部用户，可按角色筛选：GET /users?role=1（仅管理员）
-    @Operation(summary = "用户列表", description = "仅管理员，其他角色 403。可选 ?role=1/2/3，过滤下推到 SQL")
-    @RequireRole({3})
+    // 查询用户，可按角色筛选：GET /users?role=1
+    @Operation(summary = "用户列表",
+            description = "管理员可查全部，?role=1/2/3 过滤下推到 SQL；教师只能查学生（role=1），"
+                    + "传其他角色 403。教师可查学生名单是成员管理的前提——写成员接口只放行教师，"
+                    + "若教师看不到候选学生，成员管理就没有任何角色能用")
+    @RequireRole({2, 3})
     @GetMapping
     public Result<List<User>> list(@RequestParam(value = "role", required = false) Integer role,
                                    @RequestAttribute("role") Integer currentRole) {

@@ -1,5 +1,6 @@
 import { http } from '@/utils/request'
 import type {
+  MemberAddPayload,
   Project,
   ProjectCreatePayload,
   ProjectMember,
@@ -38,4 +39,22 @@ export function deleteProject(id: number): Promise<null> {
 
 export function fetchProjectMembers(projectId: number): Promise<ProjectMember[]> {
   return http.get<ProjectMember[]>(`/projects/${projectId}/members`)
+}
+
+/**
+ * 加入成员。只能加学生（role=1），加教师/管理员后端 400；
+ * 重复加入也是 400，并带上已有那条记录的 id。
+ *
+ * `projectId` 只认路径，请求体里传了会被静默忽略——所以 payload 里只有 userId。
+ */
+export function addProjectMember(
+  projectId: number,
+  payload: MemberAddPayload,
+): Promise<ProjectMember> {
+  return http.post<ProjectMember>(`/projects/${projectId}/members`, payload)
+}
+
+/** 移出成员：路径里直接给 userId，不占请求体。不在项目里时 404 */
+export function removeProjectMember(projectId: number, userId: number): Promise<null> {
+  return http.delete<null>(`/projects/${projectId}/members/${userId}`)
 }

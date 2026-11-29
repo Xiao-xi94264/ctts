@@ -3,6 +3,8 @@ import { useProjectStore } from '@/stores/project'
 import { useTaskStore } from '@/stores/task'
 import { useSubmissionStore } from '@/stores/submission'
 import { useReviewStore } from '@/stores/review'
+import { useMemberStore } from '@/stores/member'
+import { useStatsStore } from '@/stores/stats'
 
 /**
  * 清空所有「按登录人变化」的业务缓存。
@@ -24,4 +26,8 @@ export function clearBusinessCaches(pinia?: Pinia): void {
   useTaskStore(pinia).reset()
   useSubmissionStore(pinia).reset()
   useReviewStore(pinia).reset()
+  // 成员与统计比其他四个更敏感：换账号后残留的成员表会直接给出「谁是项目的人」，
+  // 而统计页会把上一任角色的全校数据原样留在屏幕上
+  useMemberStore(pinia).reset()
+  useStatsStore(pinia).reset()
 }

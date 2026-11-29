@@ -52,6 +52,13 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '项目任务' },
       },
       {
+        // 成员管理：成员数是提交率的分母，只给教师与管理员看（写操作再由页面判"是不是自己的项目"）
+        path: 'projects/:projectId/members',
+        name: 'project-members',
+        component: () => import('@/views/ProjectMembersView.vue'),
+        meta: { title: '成员管理', roles: [2, 3] },
+      },
+      {
         // 全局任务列表：与上一条共用组件，只是不带 projectId
         path: 'tasks',
         name: 'tasks',
@@ -93,13 +100,13 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'users',
         name: 'users',
-        component: () => import('@/views/PlaceholderView.vue'),
+        component: () => import('@/views/UserManagementView.vue'),
         meta: { title: '用户管理', roles: [3] },
       },
       {
         path: 'stats',
         name: 'stats',
-        component: () => import('@/views/PlaceholderView.vue'),
+        component: () => import('@/views/StatsView.vue'),
         meta: { title: '统计看板', roles: [2, 3] },
       },
     ],
