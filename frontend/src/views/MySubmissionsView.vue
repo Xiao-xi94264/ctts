@@ -134,7 +134,7 @@ async function confirmDelete(): Promise<void> {
       </RouterLink>
     </EmptyState>
 
-    <div v-else class="space-y-3">
+    <TransitionGroup v-else name="sub" tag="div" class="relative space-y-3">
       <article
         v-for="submission in submissionStore.mine"
         :key="submission.id"
@@ -213,7 +213,7 @@ async function confirmDelete(): Promise<void> {
           </div>
         </div>
       </article>
-    </div>
+    </TransitionGroup>
 
     <Dialog
       :open="deleteTarget !== null"
@@ -243,3 +243,26 @@ async function confirmDelete(): Promise<void> {
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+/* 提交列表的增删过渡（P5）：撤回一条提交时它缩小淡出，其余补位。 */
+.sub-enter-active,
+.sub-leave-active {
+  transition: all 0.25s ease;
+}
+
+.sub-enter-from,
+.sub-leave-to {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+.sub-leave-active {
+  position: absolute;
+  width: 100%;
+}
+
+.sub-move {
+  transition: transform 0.25s ease;
+}
+</style>

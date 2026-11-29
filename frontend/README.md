@@ -16,7 +16,9 @@
 | 样式 | Tailwind CSS 3 | 颜色走 CSS 变量，不写死色值 |
 | 组件 | shadcn-vue | 源码进 `src/components/ui/`，可改 |
 | 图标 | lucide-vue-next | |
+| 动效 | motion-v 2 | 页面切换淡入上移；`AnimatePresence` + `motion.div` |
 | 分栏 | splitpanes 4 | 只有评审工作台用 |
+| 拖拽 | vue-draggable-plus 0.6 | 只有成员管理用（SortableJS 封装） |
 | 规范 | ESLint（flat config）+ Prettier + vue-tsc | |
 
 ## 启动
@@ -36,11 +38,25 @@ npm run dev        # http://localhost:5173
 ```bash
 npm run dev        # 开发服务器（5173）
 npm run build      # 类型检查 + 生产构建 → dist/
-npm run preview    # 预览 dist/
+npm run preview    # 预览 dist/（4173）
 npm run typecheck  # 只做 vue-tsc 类型检查
 npm run lint       # ESLint（自动修可修的）
 npm run format     # Prettier 格式化 src/
 ```
+
+## 生产部署
+
+```bash
+npm run build && npm run preview
+# → http://localhost:4173，单进程跑生产产物，/api 自动代理到 8080
+```
+
+`vite preview` **会继承 dev 的 proxy 配置**（本仓库实测通过：登录接口、history 回退都正常），
+所以本地演示生产产物不需要 Nginx。
+
+真正的服务器部署用 Nginx，配置已写好：`../deploy/nginx.conf`。
+最关键的一行是 `proxy_pass http://127.0.0.1:8080;` **不带末尾斜杠**——后端有 `/api` 前缀，
+带斜杠会剥掉它，线上全部 404。
 
 ## 三个硬约定（违反会直接 404）
 
@@ -92,9 +108,7 @@ src/
 | 403 处理 | 只 toast 提示，不跳转（角色/归属不对，身份本身有效） |
 | 路由守卫 | 未登录 → 登录页并记住 `redirect`；角色不符 → 提示后回工作台 |
 
-## 当前进度
-
-**P4 管理与统计已完成**（P0～P3 齐备，仅剩 P5 打磨与交付）：
+## 进度（P0～P5 全部完成，2026-11-29）
 
 | 功能 | 状态 |
 |---|---|
@@ -109,6 +123,9 @@ src/
 | 成员管理：双栏拖拽（vue-draggable-plus）+ 行尾按钮、搜索（搜索时禁拖）、只读视图、失败自动回滚 | ✅ |
 | 统计看板：一项目一卡片（四数字 + 提交率进度条 + 平均分 SVG 环形）、汇总卡、按需关注排序、null 显示「—」 | ✅ |
 | 用户管理：角色筛选、新建/编辑/启停/逻辑删除、不能操作自己 | ✅ |
+| P5：motion-v 页面切换动效、列表增删过渡（评审/项目/我的提交）、D23 修复（评审显示学生真实姓名）、生产构建 + 部署验证、三角色主流程截图 | ✅ |
+
+界面截图在 `../docs/screenshots/`（三角色主流程，跑在生产构建产物上）。
 
 完整阶段划分见 `docs/08-前端设计规划.md` 第 7 节（含各阶段实测记录与关键决策）。
 
@@ -116,6 +133,11 @@ src/
 
 - **日期要转格式**：`<input type="datetime-local">` 给的是 `2026-05-01T18:00`，后端只认 `2026-05-01 18:00:00`。统一走 `utils/format.ts` 的 `toBackendDateTime()` / `toLocalInput()`。
 - **分页列表不要手工拼**：增删改后调 `taskStore.invalidate()` 再 `fetchPage`，不要往 `list` 里 push。分页边界（当前页是否已满、要不要跳最后一页）手工算必然和服务端不一致。
+
+### P5 的动效约定
+
+- **页面切换用 motion-v**（`AnimatePresence mode="wait"` + `motion.div`，淡入 + 上移 8px + 250ms），key 是 `route.name`——同一页面换参数不会重放动画。列表增删用**内置 `TransitionGroup`**（纯 CSS 类），成员管理除外：SortableJS 自己管 DOM，套 TransitionGroup 会打架。
+- **动效三个落点就够**：页面切换、列表增删退场、（拖拽的 ghost 态）。骨架屏到内容的过渡没有做——页面级动画已覆盖首屏观感，骨架替换只发生在手动刷新，不值得加代码。
 
 ### 两个 P4 才出现的约定
 

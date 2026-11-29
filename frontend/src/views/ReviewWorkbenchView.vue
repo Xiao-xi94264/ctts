@@ -15,6 +15,7 @@ import {
   User,
 } from 'lucide-vue-next'
 import type { Submission } from '@/api/types'
+import { fetchUsers } from '@/api/user'
 import { ALL_PROJECTS, useTaskStore } from '@/stores/task'
 import { useSubmissionStore } from '@/stores/submission'
 import { useReviewStore } from '@/stores/review'
@@ -56,7 +57,28 @@ async function load(force = false): Promise<void> {
   }
 }
 
-onMounted(() => void load())
+onMounted(() => {
+  void load()
+  void loadStudents()
+})
+
+/** D23 修复（2026-11-29）：教师现在能查学生名单（D24 放开 GET /users 给教师），
+ *  拉一次存成 Record，列表和右栏都用它把 userId 翻译成真实姓名。 */
+const studentNames = ref<Record<number, string>>({})
+
+function studentName(userId: number): string {
+  return studentNames.value[userId] ?? `学生 #${userId}`
+}
+
+/** 拉学生名单。失败不阻塞工作台——名字拿不到就退回「学生 #id」显示。 */
+async function loadStudents(): Promise<void> {
+  try {
+    const students = await fetchUsers(1)
+    studentNames.value = Object.fromEntries(students.map((u) => [u.id, u.realName]))
+  } catch {
+    // 静默：这不是工作台的主数据
+  }
+}
 
 const tasks = computed(() => taskStore.stateOf(ALL_PROJECTS).list)
 
@@ -301,13 +323,16 @@ function onResized(payload: { panes: { size: number }[] }): void {
                   {{ filter === 'pending' ? '没有待评审的提交了' : '这里还没有记录' }}
                 </div>
 
-                <button
-                  v-for="item in filtered"
-                  :key="item.id"
-                  class="flex w-full items-start gap-2 border-b px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-accent/50"
-                  :class="item.id === selectedId ? 'bg-accent' : ''"
-                  @click="selectedId = item.id"
-                >
+                <!-- TransitionGroup：评审完一条，那条要「看着它退场」，不能瞬间消失。
+                     name="list" 的样式在文件底部，enter/leave 配对出现。 -->
+                <TransitionGroup name="list" tag="div">
+                  <button
+                    v-for="item in filtered"
+                    :key="item.id"
+                    class="flex w-full items-start gap-2 border-b px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-accent/50"
+                    :class="item.id === selectedId ? 'bg-accent' : ''"
+                    @click="selectedId = item.id"
+                  >
                   <component
                     :is="item.status === 2 ? CheckCircle2 : Circle"
                     class="mt-0.5 size-3.5 shrink-0"
@@ -316,17 +341,16 @@ function onResized(payload: { panes: { size: number }[] }): void {
                   <span class="min-w-0 flex-1">
                     <span class="block truncate text-sm font-medium">{{ taskTitle(item.taskId) }}</span>
                     <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                      <!-- 后端没有接口能给教师批量查学生姓名（GET /users 仅管理员），
-                           所以这里只能显示 id。凑合看，已登记为后端缺口 -->
                       <span class="inline-flex items-center gap-0.5">
                         <User class="size-3" />
-                        学生 #{{ item.userId }}
+                        {{ studentName(item.userId) }}
                       </span>
                       <span>{{ item.submitTime.slice(5, 16) }}</span>
                       <span v-if="item.status === 2">已评</span>
                     </span>
                   </span>
                 </button>
+                </TransitionGroup>
               </div>
             </div>
           </Pane>
@@ -357,7 +381,7 @@ function onResized(payload: { panes: { size: number }[] }): void {
                   <div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                     <span class="inline-flex items-center gap-1">
                       <User class="size-3" />
-                      学生 #{{ selected.userId }}
+                      {{ studentName(selected.userId) }}
                     </span>
                     <span class="inline-flex items-center gap-1">
                       <CalendarClock class="size-3" />
@@ -516,5 +540,27 @@ function onResized(payload: { panes: { size: number }[] }): void {
 
 :deep(.splitpanes__pane) {
   overflow: hidden;
+}
+
+/* 左栏提交列表的增删过渡（P5）：评审完一条，那条缩小淡出退场，
+   其余的平滑上移补位。move 必须有——它是「补位动画」的本体。 */
+.list-enter-active,
+.list-leave-active {
+  transition: all 0.25s ease;
+}
+
+.list-enter-from,
+.list-leave-to {
+  opacity: 0;
+  transform: translateX(-8px);
+}
+
+.list-leave-active {
+  position: absolute;
+  width: 100%;
+}
+
+.list-move {
+  transition: transform 0.25s ease;
 }
 </style>

@@ -198,8 +198,14 @@ async function confirmDelete(): Promise<void> {
 
     <!-- 四态之四：有数据 -->
     <template v-else>
-      <!-- 卡片视图 -->
-      <div v-if="viewMode === 'card'" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <!-- 卡片视图。TransitionGroup：删掉一个项目时那张卡片缩小淡出，
+           其余卡片平滑补位（网格场景 move 动画比列表更明显） -->
+      <TransitionGroup
+        v-if="viewMode === 'card'"
+        name="card"
+        tag="div"
+        class="relative grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+      >
         <article
           v-for="project in filtered"
           :key="project.id"
@@ -268,7 +274,7 @@ async function confirmDelete(): Promise<void> {
             </div>
           </div>
         </article>
-      </div>
+      </TransitionGroup>
 
       <!-- 表格视图 -->
       <div v-else class="overflow-x-auto rounded-lg border bg-card">
@@ -373,3 +379,26 @@ async function confirmDelete(): Promise<void> {
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+/* 卡片网格的增删过渡（P5）：删除项目时卡片缩小淡出，其余补位。
+   leave-active 的 absolute 是让退场卡片脱离网格流，补位动画才平滑。 */
+.card-enter-active,
+.card-leave-active {
+  transition: all 0.25s ease;
+}
+
+.card-enter-from,
+.card-leave-to {
+  opacity: 0;
+  transform: scale(0.92);
+}
+
+.card-leave-active {
+  position: absolute;
+}
+
+.card-move {
+  transition: transform 0.25s ease;
+}
+</style>

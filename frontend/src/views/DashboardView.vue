@@ -70,10 +70,11 @@ const loginHint = computed(() => {
     </section>
 
     <section class="rounded-lg border border-dashed bg-card p-5 text-sm text-muted-foreground">
-      <p class="font-medium text-foreground">当前进度：P2 项目与任务已完成</p>
+      <p class="font-medium text-foreground">关于本系统</p>
       <p class="mt-1">
-        项目列表支持搜索与卡片/表格切换，教师可建、改、删；任务列表已接分页与
-        每页条数切换。提交与评审（P3）、成员与统计（P4）仍在推进中。
+        CTTS 贯穿用户 → 项目 → 任务 → 提交 → 评审 → 统计的完整业务链：
+        教师建项目、下发任务并评审；学生提交作业、回看评审结果；管理员管理账号。
+        所有数据存于 MySQL，权限由 JWT + 角色拦截器控制。
       </p>
     </section>
   </div>
