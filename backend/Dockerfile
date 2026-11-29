@@ -12,13 +12,27 @@ FROM maven:3.8-openjdk-17 AS builder
 
 WORKDIR /build
 
+# Maven 镜像配置（阿里云）。实测容器内直连 Central 只有 3~7 kB/s，
+# 下载依赖阶段能卡十几次分钟，必须换源
+COPY settings.xml /build/settings.xml
+
 # 先拷 pom 单独下载依赖：pom 不变时这层命中缓存，改源码不用重下依赖
+#
+# --mount=type=cache 把本地仓库挂成构建缓存：即使这一层因为 pom 改动失效，
+#   已下载的 jar 仍在缓存里，不用重下（实测 go-offline 会重拉整套插件图）
+# -Dmaven.wagon.http.retryHandler.count=5：镜像源偶发「响应体被截断」
+#   （实测报过 Content-Length 不符），默认不重试会直接让构建失败
 COPY pom.xml .
-RUN mvn dependency:go-offline -B
+RUN --mount=type=cache,target=/root/.m2/repository \
+    mvn -s /build/settings.xml -B \
+        -Dmaven.wagon.http.retryHandler.count=5 \
+        -Dmaven.wagon.httpconnectionManager.ttlSeconds=120 \
+        dependency:go-offline
 
 # 再拷源码编译打包（跳过测试：测试是开发期的事，镜像构建只管产物）
 COPY src ./src
-RUN mvn clean package -DskipTests -B
+RUN --mount=type=cache,target=/root/.m2/repository \
+    mvn -s /build/settings.xml clean package -DskipTests -B
 
 # ---------- 阶段 2：运行 ----------
 FROM eclipse-temurin:17-jre-alpine

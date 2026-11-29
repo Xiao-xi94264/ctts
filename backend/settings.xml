@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Maven 镜像配置（仅用于容器构建，不影响本机 IDEA 的 Maven 设置）
+
+  为什么需要：首次实测容器内直连 Maven Central，下载速度只有 3~7 kB/s，
+  `dependency:go-offline` 要解析全部插件依赖，跑到第 7 分钟还停在前几十个 pom 上，
+  按那个速度构建根本完不成。换成阿里云公共仓库后降到 1~2 分钟。
+
+  <mirrorOf>central</mirrorOf> 表示「只代理 central」，不会劫持其它仓库；
+  写成 * 会把 pom 里自定义的仓库也一并改道，反而容易出问题。
+
+  国内其它可选镜像：
+    - 阿里云 https://maven.aliyun.com/repository/public
+    - 腾讯云 https://mirrors.cloud.tencent.com/nexus/repository/maven-public/
+    - 华为云 https://repo.huaweicloud.com/repository/maven/
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0
+                              https://maven.apache.org/xsd/settings-1.0.0.xsd">
+  <mirrors>
+    <mirror>
+      <id>aliyun-public</id>
+      <name>阿里云公共仓库</name>
+      <url>https://maven.aliyun.com/repository/public</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>

@@ -46,9 +46,15 @@ docker compose up -d --build     # MySQL + 后端 + 前端(Nginx)
 ```
 
 - 首次启动自动执行 `deploy/init.sql`（五张表 + 演示数据，账号可直接登录）
-- 容器间用服务名通信（`mysql` / `backend`），后端等 MySQL 健康检查通过才启动
+- 容器间用服务名通信（`mysql` / `backend`），后端等 MySQL 健康检查通过才启动，
+  前端再等后端健康检查通过——否则开屏第一下请求会被反代成 502
 - 注意：80 被 Steam++ 占用故前端映射 8081；运行前需停掉本地 8080 的后端
 - 前端 Nginx 的 `proxy_pass http://backend:8080;` 同样**不带斜杠**
+- 构建走国内源（`backend/settings.xml` 阿里云 Maven + npm 用 npmmirror），
+  直连 Maven Central 实测只有 3~7 kB/s，构建跑不完
+
+已实测跑通（2026-11-29）：构建 4 分钟，镜像后端 423 MB / 前端 103 MB，
+四步验证全过（含经 Nginx 反代登录、深链接刷新、数据卷 `down` 后数据仍在）。
 
 完整说明（镜像分层、Compose 决策、排障表、生产安全项）见 `docs/09-Docker容器化部署.md`。
 

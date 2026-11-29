@@ -69,6 +69,15 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+    healthcheck:
+      # 探端口而不是 HTTP：Spring Boot 的 Tomcat 在容器启动后还要 ~6 秒才监听 8080
+      # （实测：后端显示 Up 但 Nginx 立刻反代会拿到 502）。
+      # 用 busybox 自带的 nc 探通即可——端口开了说明内嵌 Tomcat 已就绪。
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8080 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
 
   # ───────── 3. 前端 ─────────
   frontend:
@@ -84,8 +93,10 @@ services:
     networks:
       - ctts-net
     depends_on:
-      # 前端是静态资源，能独立启动；调后端是运行时行为，不需要等后端就绪
-      - backend
+      # 前端是静态资源，能独立启动；但调后端是运行时行为，后端没就绪时反向代理
+      # 会返回 502（实测）。所以等后端 healthy 再起，避免开屏第一下就报错。
+      backend:
+        condition: service_healthy
 
 networks:
   ctts-net:
