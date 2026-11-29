@@ -1,0 +1,18 @@
+# 构建产物
+target/
+
+# 版本控制与 IDE
+.git/
+.gitignore
+.idea/
+*.iml
+
+# 文档与 Docker 自身文件（不进构建上下文，镜像里也不需要）
+*.md
+docs/
+Dockerfile
+.dockerignore
+
+# 日志与临时文件
+*.log
+logs/

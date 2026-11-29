@@ -38,12 +38,27 @@ cd frontend && npm run build && npm run preview   # 本地演示生产产物（�
 服务器部署用 `deploy/nginx.conf`：静态托管 `dist/` + 反向代理 `/api`。
 注意 `proxy_pass` **不带末尾斜杠**（后端有 `/api` context-path，带斜杠会剥掉它导致全站 404）。
 
+## Docker 部署（三容器）
+
+```bash
+docker compose up -d --build     # MySQL + 后端 + 前端(Nginx)
+# 前端：http://localhost:8081   后端：http://localhost:8080/api
+```
+
+- 首次启动自动执行 `deploy/init.sql`（五张表 + 演示数据，账号可直接登录）
+- 容器间用服务名通信（`mysql` / `backend`），后端等 MySQL 健康检查通过才启动
+- 注意：80 被 Steam++ 占用故前端映射 8081；运行前需停掉本地 8080 的后端
+- 前端 Nginx 的 `proxy_pass http://backend:8080;` 同样**不带斜杠**
+
+完整说明（镜像分层、Compose 决策、排障表、生产安全项）见 `docs/09-Docker容器化部署.md`。
+
 ## 目录
 
 ```
 ├── backend/           # Spring Boot 后端（v1.1）
 ├── frontend/          # Vue 3 前端（P0～P5 全部完成）
-├── deploy/            # 部署配置（nginx.conf）
+├── deploy/            # 部署配置（nginx.conf、Docker 初始化脚本 init.sql）
+├── docker-compose.yml # 三容器编排：MySQL + 后端 + 前端
 └── docs/              # 设计文档与接口契约
     ├── 01-需求分析.md
     ├── 02-数据库设计.md
@@ -51,6 +66,7 @@ cd frontend && npm run build && npm run preview   # 本地演示生产产物（�
     ├── 06-项目全景关系.md
     ├── 07-后端完成状态.md
     ├── 08-前端设计规划.md   # 技术选型、阶段实施记录（含每阶段实测）
+    ├── 09-Docker容器化部署.md
     └── screenshots/         # 三角色主流程截图
 ```
 

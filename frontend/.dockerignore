@@ -1,0 +1,16 @@
+node_modules/
+dist/
+
+.git/
+.gitignore
+.idea/
+*.iml
+*.local
+
+*.log
+npm-debug.log*
+
+# Docker 自身文件与文档
+Dockerfile
+.dockerignore
+*.md

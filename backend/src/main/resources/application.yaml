@@ -15,10 +15,15 @@ spring:
   datasource:
     # characterEncoding 取的是 Java 字符集名（UTF-8），不是 MySQL 的 utf8mb4
     # Connector/J 8.x 会把 UTF-8 协商成 utf8mb4；connectionCollation 显式锁定排序规则
-    url: jdbc:mysql://localhost:3306/ctts?useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_general_ci&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    #
+    # 连接参数全部走环境变量（Docker 化改造，2026-11-29）：
+    #   ${VAR:默认值} —— 不设变量时行为与改动前完全一致（本地开发零影响）；
+    #   docker compose 里注入 DB_HOST=mysql / DB_USER=ctts 等（见根目录 docker-compose.yml）。
+    # 这样镜像本身不含任何环境相关配置，同一镜像可跑在本地、容器、服务器。
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:ctts}?useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_general_ci&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     driver-class-name: com.mysql.cj.jdbc.Driver
-    username: root
-    password: 111
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:111}
 
   jackson:
     # 注意：这一项只对 java.util.Date 生效，对 LocalDateTime/LocalDate 无效。

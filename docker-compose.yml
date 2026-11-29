@@ -1,0 +1,98 @@
+# CTTS 三服务编排：MySQL 8.0 + Spring Boot 后端 + Vue 前端（Nginx）
+#
+# 对应课程第 11 课实践要求：依赖顺序、自定义网络、数据卷、环境变量。
+#
+# 使用：
+#   docker compose up -d --build     # 首次（或代码改动后）
+#   docker compose ps                # 看状态
+#   docker compose logs -f backend   # 看后端日志
+#   docker compose down              # 停止（保留数据卷）
+#   docker compose down -v           # 彻底清理（删数据卷，慎用）
+#
+# 访问入口：http://localhost:8081 （前端）
+#
+# 注意两个宿主机端口冲突（本机实测）：
+#   1. 80 被 Steam++ 占用 → 前端映射 8081
+#   2. 8080 被本地开发的后端占用 → 跑 compose 前先停掉本地 mvn spring-boot:run
+#   MySQL 不映射端口：宿主机 3306 已有本地 MySQL，容器间走内部网络即可；
+#   需要外部连接时再加 "13306:3306"
+
+services:
+  # ───────── 1. 数据库 ─────────
+  mysql:
+    image: mysql:8.0
+    container_name: ctts-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "123456"
+      MYSQL_DATABASE: ctts
+      MYSQL_USER: ctts
+      MYSQL_PASSWORD: "ctts123"
+      TZ: Asia/Shanghai
+    volumes:
+      # 具名卷：数据持久化，down 不删、down -v 才删
+      - mysql-data:/var/lib/mysql
+      # 初始化脚本：仅数据卷为空时执行一次；:ro 防止容器内误改
+      - ./deploy/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - ctts-net
+    healthcheck:
+      # 探的是"服务能接受连接"，不是"进程起来了"——
+      # depends_on 只看进程，后端连不上库照样挂，所以后端必须等 service_healthy
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uctts", "-pctts123"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  # ───────── 2. 后端 ─────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: ctts-backend:v1
+    container_name: ctts-backend
+    restart: unless-stopped
+    environment:
+      # 与 application.yaml 的 ${DB_HOST:localhost} 等占位符对应；
+      # 地址是服务名 mysql，由 Compose 网络 DNS 解析
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_NAME: ctts
+      DB_USER: ctts
+      DB_PASSWORD: "ctts123"
+      TZ: Asia/Shanghai
+    ports:
+      - "8080:8080"
+    networks:
+      - ctts-net
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # ───────── 3. 前端 ─────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: ctts-frontend:v1
+    container_name: ctts-frontend
+    restart: unless-stopped
+    ports:
+      # 宿主机 8081 → 容器 80（80 被 Steam++ 占用）
+      - "8081:80"
+    networks:
+      - ctts-net
+    depends_on:
+      # 前端是静态资源，能独立启动；调后端是运行时行为，不需要等后端就绪
+      - backend
+
+networks:
+  ctts-net:
+    driver: bridge
+    name: ctts-network
+
+volumes:
+  mysql-data:
+    driver: local
+    name: ctts-mysql-data
